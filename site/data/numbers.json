@@ -1,0 +1,22 @@
+[
+  {
+    "value": "1,628 characters",
+    "label": "Always loaded at the Seed level",
+    "note": "About 410 tokens: the rules file plus an empty memory index. Each note you keep adds one line."
+  },
+  {
+    "value": "2,524 characters",
+    "label": "Always loaded at the Forest level, measured in a test install",
+    "note": "About 630 tokens, with a profile and a machines note in the index. Maps and playbooks load only when a task needs them."
+  },
+  {
+    "value": "8,442 to 6,129",
+    "label": "Characters always loaded on the author's own brain, before and after",
+    "note": "While adding a projects map, playbooks and a profile."
+  },
+  {
+    "value": "0",
+    "label": "Scripts to download",
+    "note": "Your agent follows plain Markdown that you can read first."
+  }
+]
