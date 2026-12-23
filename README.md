@@ -9,7 +9,7 @@ Each level includes the one before it.
 
 - Seed: a global `AGENTS.md`, a one-line memory index, note and project rules, a home note. Every agent found on your computer is wired to it. A short rules block can go into the projects you pick, for cloud agents.
 - Tree: adds a profile and machine notes from a few questions, a map of your projects, a playbook index, an inbox, and local git history.
-- Forest: adds a weekly review, a backup rule, suggestions, an optional private backup repo, optional Obsidian use and optional Fruit Skills.
+- Forest: adds a weekly review, a backup rule, suggestions, an optional private backup repo and optional Obsidian use.
 
 ## Install
 1. Go to https://brain.fruitlabs.online.

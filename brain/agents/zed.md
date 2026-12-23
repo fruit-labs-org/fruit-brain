@@ -12,7 +12,7 @@
 
 ## Wire it
 1. Show the user the files you will create or change and wait for their OK.
-2. If `~/.config/zed/AGENTS.md` (Windows: `%APPDATA%\Zed\AGENTS.md`) does not exist: macOS/Linux run `ln -s <BRAIN>/AGENTS.md ~/.config/zed/AGENTS.md`. Windows PowerShell: `New-Item -ItemType SymbolicLink -Path %APPDATA%\Zed\AGENTS.md -Target <BRAIN>\AGENTS.md`. If that is refused, write a pointer file with the line in step 4.
+2. If `~/.config/zed/AGENTS.md` (Windows: `%APPDATA%\Zed\AGENTS.md`) does not exist: macOS/Linux run `ln -s <BRAIN>/AGENTS.md ~/.config/zed/AGENTS.md`. Windows PowerShell: `New-Item -ItemType SymbolicLink -Path $env:APPDATA\Zed\AGENTS.md -Target <BRAIN>\AGENTS.md`. If that is refused, write a pointer file with the line in step 4.
 3. If it exists with content: copy it to `<BRAIN>/.fruit-brain/backups/`, keep it, and record the backup in the manifest.
 4. Add this line at the top: `Read <BRAIN>/AGENTS.md first: it holds my global rules and memory index.`
 5. Create the parent folder first if it is missing. Record the change in `<BRAIN>/.fruit-brain/manifest.md`.
@@ -24,4 +24,3 @@
 
 ## Sources
 - https://zed.dev/docs/ai/instructions
-- https://zed.dev/docs/ai/rules

@@ -11,6 +11,8 @@ function paintThemeBtn() {
   const dark = currentTheme() === 'dark';
   themeBtn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
   themeBtn.setAttribute('aria-pressed', String(dark));
+  // The browser bar follows the button, not only the system setting.
+  if (document.documentElement.dataset.theme) for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = dark ? '#0B0B0D' : '#F3F3F6';
 }
 themeBtn?.addEventListener('click', () => {
   const next = currentTheme() === 'dark' ? 'light' : 'dark';
@@ -18,6 +20,7 @@ themeBtn?.addEventListener('click', () => {
   try { localStorage.setItem('theme', next); } catch {}
   paintThemeBtn();
 });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintThemeBtn);
 paintThemeBtn();
 
 /* Copy */
@@ -55,7 +58,11 @@ if (menuBtn && navEl) {
   };
   menuBtn.addEventListener('click', () => set(!document.body.classList.contains('menu-open')));
   navEl.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !document.body.classList.contains('menu-open')) return;
+    if (navEl.contains(document.activeElement)) menuBtn.focus();
+    set(false);
+  });
   document.addEventListener('click', (e) => { if (!e.target.closest('.top, .side')) set(false); });
   matchMedia('(min-width: 861px)').addEventListener('change', () => set(false));
 }
@@ -75,9 +82,12 @@ if (form) {
     form.classList.toggle('is-cloud', cloud);
     out.textContent = installPrompt({ level: data.get('level') || 'tree', where, skills: data.get('skills') || 'no' });
     if (note) note.textContent = cloud
-      ? 'Paste this into your cloud agent, inside the repository. It adds one short block to AGENTS.md and nothing else.'
+      ? 'Paste this into your cloud agent, inside the repository. It adds a short block to AGENTS.md, a place for notes in MEMORY.md and, if missing, a one-line CLAUDE.md.'
       : 'Paste this into the agent you use most. It finds your other agents and wires them too.';
   };
   form.addEventListener('change', paint);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  // Coming back to the page restores the picked options after this script ran: write the prompt again.
+  addEventListener('pageshow', () => { paint(); setTimeout(paint, 0); });
   paint();
 }

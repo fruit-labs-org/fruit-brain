@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { render, escapeHtml as e } from './lib/markdown.mjs';
+import { render, plainText, escapeHtml as e } from './lib/markdown.mjs';
 import { heroScene, levelArt, changesMap, readRings, cloudArt, flowArrow } from './lib/art.mjs';
 import { installPrompt, updatePrompt, uninstallPrompt, SITE, REPO } from './assets/prompt-core.mjs';
 
@@ -119,6 +119,7 @@ function layout({ title, description = DESC, path: p, body, nav = '' }) {
 <link rel="stylesheet" href="/assets/site.css?v=${V.css}">
 <script>${THEME_JS}</script>
 <script type="module" src="/assets/app.js?v=${V.js}"></script>
+<noscript><style>#theme, .menu-btn, [data-copy], .picker fieldset { display: none !important; } @media (max-width: 860px) { .side { display: block; margin: 12px 16px; } .side p { display: none; } .side a { display: inline-block; padding: 8px 12px; } }</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -134,7 +135,7 @@ ${body}
 </main>
 <footer class="foot">
   <div><a class="brand" href="/">${MARK}<span>Fruit Brain</span></a><p><a href="https://fruitlabs.online">By Fruit Labs</a> · <a href="https://skills.fruitlabs.online">Fruit Skills</a> · v${e(version.version)}</p></div>
-  <nav aria-label="Footer"><a href="${GH}">GitHub</a><a href="${GH}/blob/main/LICENSE">MIT licence</a><a href="/docs/">Docs</a><a href="/llms.txt">llms.txt</a></nav>
+  <nav aria-label="Footer"><a href="${GH}">GitHub</a><a href="${GH}/blob/main/LICENSE">MIT licence</a><a href="/docs/">Docs</a><a href="/changelog/">Changelog</a><a href="/llms.txt">llms.txt</a></nav>
 </footer>
 <div id="live" class="sr-only" aria-live="polite"></div>
 </body>
@@ -158,8 +159,9 @@ ${heroScene()}
 
 <section class="block" id="install" aria-labelledby="install-h"><h2 id="install-h">Set up your brain</h2>
 <p class="lead">Pick a level, copy the prompt, paste it into your agent. It shows you every file it will touch and waits for your OK.</p>
-<form class="picker" id="picker" onsubmit="return false">
+<form class="picker" id="picker">
 <div class="picker-controls">
+<noscript><p>The picker needs JavaScript. Without it, copy the prompt and change the word after "Level" to seed, tree or forest.</p></noscript>
 ${seg('where', 'Where', [['computer', 'This computer', true], ['cloud', 'Cloud agent only', false]])}
 ${seg('level', 'Level', [['seed', 'Seed', false], ['tree', 'Tree', true], ['forest', 'Forest', false]], ' data-local')}
 ${seg('skills', 'Add Fruit Skills', [['no', 'No', true], ['yes', 'Yes', false]], ' data-local')}
@@ -176,7 +178,7 @@ ${codebox('out-install', 'Paste into your agent', installPrompt(), '<span id="pi
 <ul class="levels">
 <li class="card">${levelArt.seed()}<h3>Seed</h3><p>The rules file and a one-line memory index, wired into every agent it finds. About 400 tokens always loaded.</p><ul><li>Read little, write little</li><li>The code wins over a stale note</li><li>One fact per note, with the reason</li></ul><p class="meta"><a href="/docs/levels/seed/">Read the Seed steps</a></p></li>
 <li class="card">${levelArt.tree()}<h3>Tree</h3><p>Seed plus what your agents should know: your profile, your machines, a map of your projects, playbooks, an inbox, and local history for undo.</p><ul><li>Built only from your answers</li><li>Projects listed read-only</li><li>Loaded only when a task needs it</li></ul><p class="meta"><a href="/docs/levels/tree/">Read the Tree steps</a></p></li>
-<li class="card">${levelArt.forest()}<h3>Forest</h3><p>Tree plus upkeep: a weekly review you approve, a private backup, optional Obsidian view, optional Fruit Skills.</p><ul><li>Agents suggest, you decide</li><li>Backup refuses a public repository</li><li>Checks for secrets before every push</li></ul><p class="meta"><a href="/docs/levels/forest/">Read the Forest steps</a></p></li>
+<li class="card">${levelArt.forest()}<h3>Forest</h3><p>Tree plus upkeep: a weekly review you approve, an optional private backup and an optional Obsidian view.</p><ul><li>Agents suggest, you decide</li><li>Backup refuses a public repository</li><li>Checks for secrets before every push</li></ul><p class="meta"><a href="/docs/levels/forest/">Read the Forest steps</a></p></li>
 </ul>
 </section>
 
@@ -227,7 +229,7 @@ ${flowArrow('it reads the block', 'it leaves what it learns')}
 </section>
 
 <section class="block" id="agents" aria-labelledby="agents-h"><h2 id="agents-h">Works with</h2>
-<p class="lead">Each agent has its own page with the exact steps and the vendor documents they came from. "Verified" means the vendor's documents confirm where the rules file lives. "Caveat" means part of it is unconfirmed, and the page says which part.</p>
+<p class="lead">Each agent has its own page with the exact steps and the vendor documents they came from. "Verified" means the vendor's documents confirm where the rules file lives. "Caveat" means part of it is unconfirmed, and the page says which part. "Beta" means it is not tested.</p>
 <h3 class="sub">On your computer</h3>
 <ul class="agents">${local.map(agentItem).join('')}</ul>
 <h3 class="sub">In the cloud</h3>
@@ -256,10 +258,13 @@ const GROUPS = [
 const mdFiles = files.filter((f) => f.endsWith('.md'));
 const titleOf = (f) => (/^# (.+)$/m.exec(read(path.join(BRAIN, f))) || [, f])[1].trim();
 const START_ORDER = ['install.md', 'cloud.md', 'update.md', 'uninstall.md'];
+const LEVEL_ORDER = ['levels/seed.md', 'levels/tree.md', 'levels/forest.md'];
 const docsIndex = `<div class="phead on-grape">${BERRIES('crop')}<h1>Docs</h1><p class="lead">Everything your agent reads, exactly as it reads it. Nothing is hidden and nothing is run.</p></div>
 ${GROUPS.map(([name, test]) => {
   let list = mdFiles.filter(test);
   if (name === 'Start here') list = list.sort((a, b) => START_ORDER.indexOf(a) - START_ORDER.indexOf(b));
+  if (name === 'Levels') list = list.sort((a, b) => LEVEL_ORDER.indexOf(a) - LEVEL_ORDER.indexOf(b));
+  if (name === 'Agents') list = agents.map((a) => a.file);
   return list.length ? `<section class="block"><h2>${e(name)}</h2><ul class="doclist">${list.map((f) => `<li><a class="main" href="${docUrl(f)}">${e(name.startsWith('Template') ? f.replace('template/', '') : titleOf(f))}</a><a class="muted" href="/raw/${f}">raw</a></li>`).join('')}</ul></section>` : '';
 }).join('\n')}
 <section class="block"><h2>Other template files</h2><ul class="doclist">${files.filter((f) => !f.endsWith('.md')).map((f) => `<li><a class="main" href="/raw/${f}">${e(f)}</a></li>`).join('')}</ul></section>`;
@@ -270,12 +275,26 @@ const resolveHref = (h) => {
   return m && mdFiles.includes(m[1]) ? docUrl(m[1]) : h;
 };
 for (const f of mdFiles) {
-  const r = render(read(path.join(BRAIN, f)), { dropTitle: true, resolveHref });
+  const r = render(read(path.join(BRAIN, f)), { dropTitle: true, resolveHref, strictLists: true });
   const title = r.title || titleOf(f);
   const body = `<div class="phead on-grape">${BERRIES('crop')}<p class="crumb"><a href="/docs/">Docs</a> / ${e(f)}</p><h1>${e(title)}</h1><div class="actions"><a class="btn btn-white" href="/raw/${f}">Raw Markdown</a><a class="btn btn-white" href="${GH}/blob/main/brain/${f}">On GitHub</a></div></div>
 <div class="layout narrow"><article class="prose">${r.html}</article></div>`;
   page(docUrl(f), layout({ title, path: docUrl(f), body, nav: '/docs/', description: `${title}: part of Fruit Brain, as your agent reads it.` }));
 }
+
+/* ---------------- changelog ---------------- */
+// CHANGELOG.md is the only source. "## 1.0.0 (2026-12-19)" or "## Website 2026-12-23", then one "- " line per change.
+const entries = [];
+for (const line of read(path.join(ROOT, 'CHANGELOG.md')).split(/\r?\n/)) {
+  const h = /^## \[?([^\s\]]+)\]?(?:.*?(\d{4}-\d{2}-\d{2}))?/.exec(line);
+  if (h) entries.push({ version: h[1], date: h[2] || null, changes: [] });
+  else if (/^- /.test(line) && entries.length) entries.at(-1).changes.push(plainText(line.slice(2)));
+}
+if (!entries.some((x) => x.version === version.version)) warn(`CHANGELOG.md has no entry for ${version.version}`);
+const updated = entries.map((x) => x.date).filter(Boolean).sort().at(-1) || version.released;
+write('changelog.json', `${JSON.stringify({ product: 'Fruit Brain', version: version.version, updated, entries }, null, 2)}\n`);
+page('/changelog/', layout({ title: 'Changelog', path: '/changelog/', description: 'What changed in Fruit Brain and on its website, newest first.', body: `<div class="phead on-grape">${BERRIES('crop')}<h1>Changelog</h1><p class="lead">What changed in Fruit Brain and on this website, newest first.</p></div>
+<div class="layout narrow"><article class="prose log">${entries.map((x) => `<section><h2>${e(x.version)}${x.date ? ` <time datetime="${x.date}">${x.date}</time>` : ''}</h2><ul>${x.changes.map((c) => `<li>${e(c)}</li>`).join('')}</ul></section>`).join('\n')}</article></div>` }));
 
 /* ---------------- other files ---------------- */
 page('/404.html', layout({ title: 'Page not found', path: '/404.html', body: '<div class="phead on-cherry"><h1>Page not found</h1><p class="lead">That page does not exist.</p><div class="actions"><a class="btn btn-white" href="/">Go home</a><a class="btn btn-white" href="/docs/">Docs</a></div></div>' }), { sitemap: false });
@@ -301,6 +320,7 @@ ${agents.map((a) => `- [${a.name}](${SITE}/raw/${a.file}): ${a.kind}, ${a.status
 ${files.filter((f) => f.startsWith('template/')).map((f) => `- [${f.replace('template/', '')}](${SITE}/raw/${f})`).join('\n')}
 
 ## Source
+- [Changelog](${SITE}/changelog.json)
 - [GitHub](${GH})
 - [Fruit Labs](https://fruitlabs.online)
 - [Fruit Skills](https://skills.fruitlabs.online)
@@ -312,7 +332,7 @@ write('_headers', `/*
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-${THEME_HASH}'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-${THEME_HASH}' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 /raw/*
@@ -320,6 +340,8 @@ write('_headers', `/*
   Content-Type: text/plain; charset=utf-8
   Content-Security-Policy: sandbox; default-src 'none'
 /llms.txt
+  Access-Control-Allow-Origin: *
+/changelog.json
   Access-Control-Allow-Origin: *
 `);
 

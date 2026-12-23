@@ -16,6 +16,7 @@ Fruit Brain is an open-source Fruit Labs product: a person copies one prompt int
 - `brain/agents/<agent>.md`: one file per agent: where its global rules live on each OS and how to wire it.
 - `brain/template/`: the files copied into the user's brain.
 - `site/`: static site. `node site/build.mjs` writes `site/dist`; `node site/serve.mjs` previews it. Every file under `brain/` is also published raw at `/raw/<path>`.
+- `CHANGELOG.md`: the only source for `/changelog/` and `/changelog.json`, both written by the build. Headings: `## 1.0.0 (YYYY-MM-DD)` or `## Website YYYY-MM-DD`.
 
 ## Product contract (every instruction file must agree with this)
 

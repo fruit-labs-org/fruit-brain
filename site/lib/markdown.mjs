@@ -314,6 +314,7 @@ function list(lines, start, ctx) {
       const ind = l.match(/^ */)[0].length;
       if (ind >= contentIndent) { body.push(l.slice(contentIndent)); i++; continue; }
       if (RE_LIST.test(l) || startsBlock(l)) break;
+      if (ctx.opts.strictLists) break; // a line that is not indented into the item belongs to the parent
       body.push(l.trim()); // lazy continuation
       i++;
     }
@@ -338,7 +339,7 @@ function list(lines, start, ctx) {
 }
 
 export function plainText(s) {
-  return String(s).replace(/`([^`]*)`/g, '$1').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/(\*\*|\*|~~)(.+?)\1/g, '$2').replace(/(^|[^\w])(__?)(?=\S)(.+?)\2(?!\w)/g, '$1$3').replace(/\\([\\`*_{}[\]()#+\-.!|])/g, '$1').trim();
+  return String(s).replace(/`([^`]*)`/g, '$1').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/(\*\*|\*|~~)(.+?)\1/g, '$2').replace(/(^|[^\w])(__?)(?=\S)(.+?)\2(?!\w)/g, '$1$3').replace(/\\(?!\.\w)([\\`*_{}[\]()#+\-.!|])/g, '$1').trim();
 }
 
 function safeUrl(u) {
@@ -353,16 +354,16 @@ function inline(text, ctx) {
   const resolve = (h) => (ctx.opts.resolveHref ? ctx.opts.resolveHref(h) : h);
   let s = String(text);
 
-  // Backslash escapes
-  s = s.replace(/\\([\\`*_{}[\]()#+\-.!|<>~])/g, (_, c) => keep(escapeHtml(c)));
   // Code spans
-  s = s.replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (_, ticks, code) => {
+  s = s.replace(/(?<!\\)(`+)([\s\S]*?[^`])\1(?!`)/g, (_, ticks, code) => {
     const c = code.replace(/\n/g, ' ');
     const trimmed = /^ .* $/.test(c) && c.trim() ? c.slice(1, -1) : c;
     const href = ctx.opts.codeLink ? ctx.opts.codeLink(trimmed) : null;
     const codeHtml = `<code>${escapeHtml(trimmed)}</code>`;
     return keep(href ? `<a href="${escapeHtml(href)}">${codeHtml}</a>` : codeHtml);
   });
+  // Backslash escapes, after code spans so code keeps its backslashes. "\\.name" stays as it is: it is a Windows path.
+  s = s.replace(/\\(?!\.\w)([\\`*_{}[\]()#+\-.!|<>~])/g, (_, c) => keep(escapeHtml(c)));
   // Autolinks <https://...>
   s = s.replace(/<((?:https?|mailto):[^\s<>]+)>/g, (_, u) => keep(`<a href="${escapeHtml(safeUrl(u))}">${escapeHtml(u.replace(/^mailto:/, ''))}</a>`));
   // Images
