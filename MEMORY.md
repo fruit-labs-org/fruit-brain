@@ -1,5 +1,5 @@
 # Project memory
-_Last updated: 2026-12-19 by Claude (Fable)_
+_Last updated: 2026-12-23 by Claude_
 
 ## Current goal
 v1.0.0 is launched at https://brain.fruitlabs.online. Keep it accurate and tested.
@@ -25,6 +25,7 @@ v1.0.0 is launched at https://brain.fruitlabs.online. Keep it accurate and teste
 - None.
 
 ## Log
+- 2026-12-23: Website fix pass (prompt picker, Windows paths, phone layout, analytics CSP). Added `/changelog/` and `/changelog.json`, both built from CHANGELOG.md. Commit ec53630, pushed and deployed (Worker version 1b627a77), checked live.
 - 2026-12-19: Repo scaffold, product contract, template, levels, 18 agent files (11 local, 7 cloud), install/update/uninstall/cloud written.
 - 2026-12-19: Install tested in throwaway homes: macOS (Forest), Windows (Seed, then Tree), Ubuntu container (Tree). Two rounds; second round after the rewrite found only small issues, since fixed.
 - 2026-12-19: Install then uninstall round trip on macOS (Seed plus one project block): tree and checksums identical to the original, except the project MEMORY.md, kept on purpose.
